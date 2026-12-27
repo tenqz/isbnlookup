@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/isbn-title.gif" width="720" alt="Terminal demo: isbn --title 9780140328721 prints Fantastic Mr. Fox">
+  <img src="assets/isbn-title.gif" width="720" alt="The isbn CLI prints the title, author, and JSON edition record for Fantastic Mr. Fox">
 </p>
 
 ## Installation
