@@ -21,11 +21,40 @@ func TestTitle(t *testing.T) {
 		}
 		return "An Example Title", nil
 	}
-	if code := run(ctx, []string{"--title", isbn}, &stdout, &stderr, lookup); code != 0 {
+	if code := run(ctx, []string{"--title", isbn}, &stdout, &stderr, catalog{title: lookup}); code != 0 {
 		t.Fatalf("exit %d: %s", code, &stderr)
 	}
 	if stdout.String() != "An Example Title\n" || stderr.Len() != 0 {
 		t.Errorf("stdout = %q, stderr = %q", &stdout, &stderr)
+	}
+}
+
+func TestAuthors(t *testing.T) {
+	const isbn = "9780306406157"
+	for _, tt := range []struct {
+		name    string
+		authors []string
+		output  string
+	}{
+		{"multiple authors", []string{"First Author", "Second Author"}, "First Author\nSecond Author\n"},
+		{"unknown authors", nil, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			calls := 0
+			source := catalog{authors: func(gotCtx context.Context, gotISBN string) ([]string, error) {
+				calls++
+				if gotCtx != ctx || gotISBN != isbn {
+					t.Fatalf("unexpected context or ISBN %q", gotISBN)
+				}
+				return tt.authors, nil
+			}}
+			var stdout, stderr bytes.Buffer
+			code := run(ctx, []string{"--author", isbn}, &stdout, &stderr, source)
+			if code != 0 || calls != 1 || stdout.String() != tt.output || stderr.Len() != 0 {
+				t.Errorf("exit %d, lookups %d, stdout = %q, stderr = %q", code, calls, &stdout, &stderr)
+			}
+		})
 	}
 }
 
@@ -43,7 +72,7 @@ func TestLookupErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			lookup := func(context.Context, string) (string, error) { return "", tt.err }
-			code := run(t.Context(), []string{"--title", tt.isbn}, &stdout, &stderr, lookup)
+			code := run(t.Context(), []string{"--title", tt.isbn}, &stdout, &stderr, catalog{title: lookup})
 			if code != tt.code || stdout.Len() != 0 || stderr.String() != tt.err.Error()+"\n" {
 				t.Errorf("exit %d, stdout = %q, stderr = %q", code, &stdout, &stderr)
 			}
@@ -60,16 +89,15 @@ func TestUsage(t *testing.T) {
 		{"help", []string{"--help"}, 0},
 		{"no arguments", nil, 2},
 		{"no ISBN", []string{"--title"}, 2},
-		{"unknown flag", []string{"--author", "9780306406157"}, 2},
+		{"unknown flag", []string{"--edition", "9780306406157"}, 2},
+		{"mixed modes", []string{"--title", "9780306406157", "--author", "9780306406157"}, 2},
+		{"repeated mode", []string{"--title", "9780306406157", "--title", "9780306406157"}, 2},
 		{"extra argument", []string{"--title", "9780306406157", "extra"}, 2},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			lookup := func(context.Context, string) (string, error) {
-				t.Fatal("usage must not call the source")
-				return "", nil
-			}
-			code := run(t.Context(), tt.args, &stdout, &stderr, lookup)
+			// No catalog functions are installed: a lookup here would fail the test.
+			code := run(t.Context(), tt.args, &stdout, &stderr, catalog{})
 			message, other := &stderr, &stdout
 			if tt.code == 0 {
 				message, other = &stdout, &stderr
