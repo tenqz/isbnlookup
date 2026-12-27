@@ -23,11 +23,15 @@ func TestTitle(t *testing.T) {
 		}
 		return "An Example Title", nil
 	}
-	if code := run(ctx, []string{"--title", isbn}, &stdout, &stderr, catalog{title: lookup}); code != 0 {
-		t.Fatalf("exit %d: %s", code, &stderr)
-	}
-	if stdout.String() != "An Example Title\n" || stderr.Len() != 0 {
-		t.Errorf("stdout = %q, stderr = %q", &stdout, &stderr)
+	for _, args := range [][]string{{"--title", isbn}, {isbn}, {"--", isbn}} {
+		stdout.Reset()
+		stderr.Reset()
+		if code := run(ctx, args, &stdout, &stderr, catalog{title: lookup}); code != 0 {
+			t.Fatalf("args %v: exit %d: %s", args, code, &stderr)
+		}
+		if stdout.String() != "An Example Title\n" || stderr.Len() != 0 {
+			t.Errorf("args %v: stdout = %q, stderr = %q", args, &stdout, &stderr)
+		}
 	}
 }
 
@@ -127,6 +131,7 @@ func TestUsage(t *testing.T) {
 		{"mixed modes", []string{"--title", "9780306406157", "--author", "9780306406157"}, 2},
 		{"JSON with another mode", []string{"--json", "9780306406157", "--author", "9780306406157"}, 2},
 		{"repeated mode", []string{"--title", "9780306406157", "--title", "9780306406157"}, 2},
+		{"two ISBNs", []string{"9780306406157", "9780306406157"}, 2},
 		{"extra argument", []string{"--title", "9780306406157", "extra"}, 2},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

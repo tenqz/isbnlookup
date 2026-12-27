@@ -14,7 +14,7 @@ import (
 	"github.com/tenqz/isbnlookup"
 )
 
-const usage = "Usage: isbn (--title | --author | --json) ISBN"
+const usage = "Usage: isbn [--title | --author | --json] ISBN"
 
 type catalog struct {
 	title   func(context.Context, string) (string, error)
@@ -62,7 +62,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, source ca
 		_, _ = fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if isbn == "" || flags.NArg() != 0 {
+	remaining := flags.Args()
+	if mode == "" && len(remaining) == 1 {
+		mode, isbn = "title", remaining[0]
+		remaining = nil
+	}
+	if isbn == "" || len(remaining) != 0 {
 		_, _ = fmt.Fprintln(stderr, usage)
 		return 2
 	}
