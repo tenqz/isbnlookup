@@ -16,6 +16,7 @@ type Book struct {
 	PublishDate string   `json:"publish_date,omitempty"`
 	Pages       int      `json:"pages,omitempty"`
 	Languages   []string `json:"languages,omitempty"`
+	CoverURL    string   `json:"cover_url,omitempty"`
 }
 
 // Lookup returns an edition and its author credits from Open Library.
@@ -32,6 +33,7 @@ func (c openLibraryCatalog) lookup(ctx context.Context, input string) (Book, err
 		PublishDate   string          `json:"publish_date"`
 		NumberOfPages json.RawMessage `json:"number_of_pages"`
 		Languages     json.RawMessage `json:"languages"`
+		Covers        json.RawMessage `json:"covers"`
 	}
 	isbn, err := c.edition(ctx, input, &edition)
 	if err != nil {
@@ -56,5 +58,6 @@ func (c openLibraryCatalog) lookup(ctx context.Context, input string) (Book, err
 		Publishers: publishers, PublishDate: strings.TrimSpace(edition.PublishDate),
 		Pages:     positiveCatalogInt(edition.NumberOfPages),
 		Languages: editionLanguages(edition.Languages),
+		CoverURL:  editionCoverURL(edition.Covers),
 	}, nil
 }

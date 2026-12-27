@@ -160,3 +160,35 @@ func TestLookupEditionLanguages(t *testing.T) {
 		})
 	}
 }
+
+func TestLookupEditionCoverURL(t *testing.T) {
+	const url = "https://covers.openlibrary.org/b/id/42-L.jpg?default=false"
+	for _, tt := range []struct {
+		name string
+		body string
+		want string
+	}{
+		{"first usable ID", `{"title":"Sample","covers":[-1,0,42,99]}`, url},
+		{"absent", `{"title":"Sample"}`, ""},
+		{"empty list", `{"title":"Sample","covers":[]}`, ""},
+		{"only placeholders", `{"title":"Sample","covers":[-1,0,-1]}`, ""},
+		{"invalid shape", `{"title":"Sample","covers":"unknown"}`, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			book, fields := lookupEditionMetadata(t, tt.body)
+			if book.CoverURL != tt.want {
+				t.Errorf("CoverURL = %q; want %q", book.CoverURL, tt.want)
+			}
+			if tt.want == "" {
+				if fields["cover_url"] != nil {
+					t.Errorf("JSON cover_url = %s; want omission", fields["cover_url"])
+				}
+				return
+			}
+			var got string
+			if err := json.Unmarshal(fields["cover_url"], &got); err != nil || got != tt.want {
+				t.Errorf("JSON cover_url = %s, error = %v; want %q", fields["cover_url"], err, tt.want)
+			}
+		})
+	}
+}

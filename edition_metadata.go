@@ -40,3 +40,16 @@ func editionLanguages(raw json.RawMessage) []string {
 	}
 	return codes
 }
+
+func editionCoverURL(raw json.RawMessage) string {
+	var covers []json.RawMessage
+	if err := json.Unmarshal(raw, &covers); err != nil {
+		return ""
+	}
+	for _, entry := range covers {
+		if id := positiveCatalogInt(entry); id != 0 {
+			return "https://covers.openlibrary.org/b/id/" + strconv.Itoa(id) + "-L.jpg?default=false"
+		}
+	}
+	return ""
+}
