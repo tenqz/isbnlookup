@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/isbn-title.gif" width="720" alt="The isbn CLI prints the title, author, and JSON edition record for Fantastic Mr. Fox">
+  <img src="assets/isbn-title.gif" width="720" alt="The isbn CLI prints the title, author, and JSON metadata including page count, language, and cover URL for Fantastic Mr. Fox">
 </p>
 
 ## Installation
@@ -41,10 +41,20 @@ Fantastic Mr. Fox
 $ isbn --author 9780140328721
 Roald Dahl
 $ isbn --json 9780140328721
-{"isbn":"9780140328721","title":"Fantastic Mr. Fox","authors":["Roald Dahl"],"publishers":["Puffin"],"publish_date":"October 1, 1988"}
+{"isbn":"9780140328721","title":"Fantastic Mr. Fox","authors":["Roald Dahl"],"publishers":["Puffin"],"publish_date":"October 1, 1988","pages":96,"languages":["eng"],"cover_url":"https://covers.openlibrary.org/b/id/15152634-L.jpg?default=false"}
 ```
 
 Pass just the ISBN to print the title, or use the explicit `--title` flag. `--author` prints one name per line in catalog order. It prints nothing when the edition has no known authors. `--json` writes one JSON object. The `authors` and `publishers` fields are always arrays. The optional `publish_date` string keeps the precision supplied by the catalog, including year-only dates.
+
+The following fields appear when the edition supplies usable values.
+
+| JSON field | Value |
+| --- | --- |
+| `pages` | Positive page count recorded for this edition. |
+| `languages` | Open Library’s three-letter language codes in catalog order, such as `eng` or `fre`. |
+| `cover_url` | Large JPEG URL for the first available cover ID listed on the edition. |
+
+These fields come from the edition record and require no additional HTTP requests.
 
 Errors go to standard error. Run `isbn --help` for usage, and quote an ISBN containing spaces.
 
