@@ -2,6 +2,7 @@ package isbnlookup
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 )
 
@@ -13,6 +14,7 @@ type Book struct {
 	Authors     []string `json:"authors"`
 	Publishers  []string `json:"publishers"`
 	PublishDate string   `json:"publish_date,omitempty"`
+	Pages       int      `json:"pages,omitempty"`
 }
 
 // Lookup returns an edition and its author credits from Open Library.
@@ -24,9 +26,10 @@ func Lookup(ctx context.Context, isbn string) (Book, error) {
 func (c openLibraryCatalog) lookup(ctx context.Context, input string) (Book, error) {
 	var edition struct {
 		authorCredits
-		Title       string   `json:"title"`
-		Publishers  []string `json:"publishers"`
-		PublishDate string   `json:"publish_date"`
+		Title         string          `json:"title"`
+		Publishers    []string        `json:"publishers"`
+		PublishDate   string          `json:"publish_date"`
+		NumberOfPages json.RawMessage `json:"number_of_pages"`
 	}
 	isbn, err := c.edition(ctx, input, &edition)
 	if err != nil {
@@ -49,5 +52,6 @@ func (c openLibraryCatalog) lookup(ctx context.Context, input string) (Book, err
 	return Book{
 		ISBN: isbn, Title: title, Authors: authors,
 		Publishers: publishers, PublishDate: strings.TrimSpace(edition.PublishDate),
+		Pages: positiveCatalogInt(edition.NumberOfPages),
 	}, nil
 }

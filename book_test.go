@@ -69,3 +69,67 @@ func TestLookupErrors(t *testing.T) {
 		t.Fatalf("missing edition: got %v", err)
 	}
 }
+
+type metadataTestTransport func(*http.Request) (*http.Response, error)
+
+func (f metadataTestTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+// lookupEditionMetadata serves exactly one edition request and checks the public JSON shape.
+func lookupEditionMetadata(t *testing.T, body string) (Book, map[string]json.RawMessage) {
+	t.Helper()
+	const path = "/isbn/0140328726.json"
+	catalog := authorTestCatalog(t, map[string]catalogReply{
+		path: {http.StatusOK, body},
+	})
+	base := catalog.client.Transport
+	var requests atomic.Int32
+	catalog.client.Transport = metadataTestTransport(func(req *http.Request) (*http.Response, error) {
+		if requests.Add(1) != 1 || req.URL.String() != catalog.baseURL+path {
+			t.Errorf("unexpected metadata request: %s", req.URL)
+			return nil, errors.New("unexpected metadata request")
+		}
+		return base.RoundTrip(req)
+	})
+	book, err := catalog.lookup(t.Context(), "0-14-032872-6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if requests.Load() != 1 || book.ISBN != "0140328726" || book.Title != "Sample" {
+		t.Fatalf("got %d requests and edition %+v", requests.Load(), book)
+	}
+	data, err := json.Marshal(book)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	return book, fields
+}
+
+func TestLookupEditionPageCount(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		body string
+		want int
+		wire string
+	}{
+		{"integer", `{"title":"Sample","number_of_pages":384}`, 384, "384"},
+		{"quoted integer", `{"title":"Sample","number_of_pages":"96"}`, 96, "96"},
+		{"absent", `{"title":"Sample"}`, 0, ""},
+		{"zero", `{"title":"Sample","number_of_pages":0}`, 0, ""},
+		{"negative", `{"title":"Sample","number_of_pages":-1}`, 0, ""},
+		{"unusable text", `{"title":"Sample","number_of_pages":"unpaged"}`, 0, ""},
+		{"fractional", `{"title":"Sample","number_of_pages":12.5}`, 0, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			book, fields := lookupEditionMetadata(t, tt.body)
+			if got := string(fields["pages"]); book.Pages != tt.want || got != tt.wire {
+				t.Errorf("Pages = %d, JSON pages = %q; want %d, %q", book.Pages, got, tt.want, tt.wire)
+			}
+		})
+	}
+}
