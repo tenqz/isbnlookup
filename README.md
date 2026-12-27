@@ -10,6 +10,10 @@
   <a href=".github/workflows/tests.yml"><img alt="CI runs go test with the race detector" src="https://img.shields.io/badge/CI-go%20test%20--race-416385"></a>
 </p>
 
+<p align="center">
+  <img src="assets/isbn-title.gif" width="720" alt="Terminal demo: isbn --title 9780140328721 prints Fantastic Mr. Fox">
+</p>
+
 ## Installation
 
 From the repository root, install the CLI with Go 1.26.4 or later.
