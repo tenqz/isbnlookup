@@ -26,7 +26,7 @@ func TestOpenLibraryFollowsEditionRedirect(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	got, err := openLibrarySource(server.URL, server.Client()).Title(t.Context(), "978-0-14-032872-1")
+	got, err := (openLibraryCatalog{server.URL, server.Client()}).title(t.Context(), "978-0-14-032872-1")
 	if err != nil || got != "Fantastic Mr Fox" {
 		t.Fatalf("Title() = %q, %v", got, err)
 	}
@@ -51,7 +51,7 @@ func TestOpenLibraryErrors(t *testing.T) {
 				_, _ = io.WriteString(w, tt.body)
 			}))
 			defer server.Close()
-			got, err := openLibrarySource(server.URL, server.Client()).Title(t.Context(), "0140328726")
+			got, err := (openLibraryCatalog{server.URL, server.Client()}).title(t.Context(), "0140328726")
 			if got != "" || err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("Title() = %q, %v; want error containing %q", got, err, tt.want)
 			}
