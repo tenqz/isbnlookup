@@ -2,7 +2,7 @@
   <img src="assets/isbnlookup.svg" width="128" height="128" alt="A book with a barcode on its cover">
 </p>
 <h1 align="center">isbnlookup</h1>
-<p align="center">Get a book’s edition title from its ISBN, in Go or from the terminal.</p>
+<p align="center">Find a book’s title, authors, and publication details by ISBN, in Go or from the terminal.</p>
 <p align="center">
   <a href="go.mod"><img alt="Go 1.26.4" src="https://img.shields.io/badge/Go-1.26.4-00ADD8?logo=go&amp;logoColor=white"></a>
   <a href="#usage"><img alt="Supports ISBN-10 and ISBN-13" src="https://img.shields.io/badge/ISBN-10%20%7C%2013-628b84"></a>
@@ -36,11 +36,17 @@ go get github.com/tenqz/isbnlookup
 ### From the terminal
 
 ```console
-$ isbn --title 9780140328721
+$ isbn 9780140328721
 Fantastic Mr. Fox
+$ isbn --author 9780140328721
+Roald Dahl
+$ isbn --json 9780140328721
+{"isbn":"9780140328721","title":"Fantastic Mr. Fox","authors":["Roald Dahl"],"publishers":["Puffin"],"publish_date":"October 1, 1988"}
 ```
 
-The command writes the title and a newline to standard output. Errors go to standard error. Use quotation marks for an ISBN containing spaces.
+Pass just the ISBN to print the title, or use the explicit `--title` flag. `--author` prints one name per line in catalog order. It prints nothing when the edition has no known authors. `--json` writes one JSON object. The `authors` and `publishers` fields are always arrays. The optional `publish_date` string keeps the precision supplied by the catalog, including year-only dates.
+
+Errors go to standard error. Run `isbn --help` for usage, and quote an ISBN containing spaces.
 
 ### From Go
 
@@ -56,23 +62,25 @@ import (
 )
 
 func main() {
-    title, err := isbnlookup.Title(context.Background(), "978-0-14-032872-1")
+    book, err := isbnlookup.Lookup(context.Background(), "978-0-14-032872-1")
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Println(title)
+    fmt.Println(book.Title, book.Authors)
 }
 ```
+
+Use `isbnlookup.Title(ctx, isbn)` for a title-only request or `isbnlookup.Authors(ctx, isbn)` for author names.
 
 ISBN-10 works too. For example, `0140328726` identifies the same edition. Spaces and hyphens are accepted, as is a final `X` or `x` in an ISBN-10.
 
 ## Catalog and errors
 
-Each lookup checks the ISBN before requesting the edition’s `title` from Open Library. The public endpoint accepts ISBN-10 and ISBN-13 without an API key. The default HTTP timeout is ten seconds. Pass a context with a shorter deadline if needed. [Open Library ISBN API](https://openlibrary.org/dev/docs/api/books#isbn-api)
+Each lookup validates the ISBN and fetches its edition from Open Library without an API key. Title-only requests stop there. For author names, the library resolves the edition’s author records. If none are available, it checks the linked works for author credits. Publication details always come from the edition. The default timeout is ten seconds per HTTP request. Pass a context deadline to limit the entire lookup. [Open Library ISBN API](https://openlibrary.org/dev/docs/api/books#isbn-api)
 
 | Result | Go API | CLI exit |
 | --- | --- | --- |
-| Title found | Title and `nil` | `0` |
+| Edition found | Requested data and `nil` | `0` |
 | Invalid ISBN | `isbnlookup.ErrInvalidISBN` | `2` |
 | Edition missing from the catalog | `isbnlookup.ErrNotFound` | `1` |
 | Timeout, rate limit, or catalog failure | Request or response error | `1` |
