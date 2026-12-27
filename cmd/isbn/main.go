@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,11 +14,12 @@ import (
 	"github.com/tenqz/isbnlookup"
 )
 
-const usage = "Usage: isbn (--title | --author) ISBN"
+const usage = "Usage: isbn (--title | --author | --json) ISBN"
 
 type catalog struct {
 	title   func(context.Context, string) (string, error)
 	authors func(context.Context, string) ([]string, error)
+	book    func(context.Context, string) (isbnlookup.Book, error)
 }
 
 func main() {
@@ -25,6 +27,7 @@ func main() {
 	status := run(ctx, os.Args[1:], os.Stdout, os.Stderr, catalog{
 		title:   isbnlookup.Title,
 		authors: isbnlookup.Authors,
+		book:    isbnlookup.Lookup,
 	})
 	stop()
 	os.Exit(status)
@@ -47,6 +50,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, source ca
 	}
 	flags.Func("title", "look up the title", selectMode("title"))
 	flags.Func("author", "list the authors", selectMode("author"))
+	flags.Func("json", "print book details as JSON", selectMode("json"))
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprintln(stdout, usage); err != nil {
@@ -75,6 +79,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, source ca
 
 func (source catalog) writeResult(ctx context.Context, mode, isbn string, stdout io.Writer) error {
 	switch mode {
+	case "json":
+		book, err := source.book(ctx, isbn)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stdout).Encode(book)
 	case "author":
 		authors, err := source.authors(ctx, isbn)
 		if err != nil {

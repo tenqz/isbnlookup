@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -58,6 +60,38 @@ func TestAuthors(t *testing.T) {
 	}
 }
 
+func TestJSON(t *testing.T) {
+	const isbn = "9780306406157"
+	ctx := t.Context()
+	calls := 0
+	source := catalog{book: func(gotCtx context.Context, gotISBN string) (isbnlookup.Book, error) {
+		calls++
+		if gotCtx != ctx || gotISBN != isbn {
+			t.Fatalf("unexpected context or ISBN %q", gotISBN)
+		}
+		return isbnlookup.Book{
+			ISBN: isbn, Title: "Title \"with quotes\"", Authors: []string{},
+			Publishers: []string{"Example Press"}, PublishDate: "2020",
+		}, nil
+	}}
+	var stdout, stderr bytes.Buffer
+	code := run(ctx, []string{"--json", isbn}, &stdout, &stderr, source)
+	if code != 0 || calls != 1 || stderr.Len() != 0 {
+		t.Fatalf("exit %d, lookups %d, stderr = %q", code, calls, &stderr)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	want := map[string]any{
+		"isbn": isbn, "title": "Title \"with quotes\"", "authors": []any{},
+		"publishers": []any{"Example Press"}, "publish_date": "2020",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("decoded output = %#v, want %#v", got, want)
+	}
+}
+
 func TestLookupErrors(t *testing.T) {
 	for _, tt := range []struct {
 		name string
@@ -91,6 +125,7 @@ func TestUsage(t *testing.T) {
 		{"no ISBN", []string{"--title"}, 2},
 		{"unknown flag", []string{"--edition", "9780306406157"}, 2},
 		{"mixed modes", []string{"--title", "9780306406157", "--author", "9780306406157"}, 2},
+		{"JSON with another mode", []string{"--json", "9780306406157", "--author", "9780306406157"}, 2},
 		{"repeated mode", []string{"--title", "9780306406157", "--title", "9780306406157"}, 2},
 		{"extra argument", []string{"--title", "9780306406157", "extra"}, 2},
 	} {
