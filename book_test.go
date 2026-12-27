@@ -133,3 +133,30 @@ func TestLookupEditionPageCount(t *testing.T) {
 		})
 	}
 }
+
+func TestLookupEditionLanguages(t *testing.T) {
+	book, fields := lookupEditionMetadata(t, `{"title":"Sample","languages":[
+		{"key":"/languages/fre"},{"key":"/subjects/history"},{"key":"/languages/eng"},{"key":"/languages/fre"}
+	]}`)
+	want := []string{"fre", "eng"}
+	if !reflect.DeepEqual(book.Languages, want) || string(fields["languages"]) != `["fre","eng"]` {
+		t.Errorf("Languages = %v, JSON languages = %s; want %v", book.Languages, fields["languages"], want)
+	}
+
+	for _, tt := range []struct {
+		name string
+		body string
+	}{
+		{"absent", `{"title":"Sample"}`},
+		{"empty list", `{"title":"Sample","languages":[]}`},
+		{"invalid keys", `{"title":"Sample","languages":[{},{"key":"/languages/"},{"key":"/works/OL1W"}]}`},
+		{"invalid shape", `{"title":"Sample","languages":"unknown"}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			book, fields := lookupEditionMetadata(t, tt.body)
+			if len(book.Languages) != 0 || fields["languages"] != nil {
+				t.Errorf("Languages = %v, JSON languages = %s; want omission", book.Languages, fields["languages"])
+			}
+		})
+	}
+}
