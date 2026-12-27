@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">isbnlookup — a book with a barcode on its cover</title>
+  <rect x="4" y="4" width="152" height="152" rx="35" fill="#24283b"/>
+  <path d="M43 32h69a8 8 0 0 1 8 8v84H48a12 12 0 0 1-12-12V43a11 11 0 0 1 7-11Z" fill="#7aa2f7"/>
+  <path d="M48 32h64a8 8 0 0 1 8 8v66H48Z" fill="#99d7db"/>
+  <path d="M48 109h74v20H48a10 10 0 0 1 0-20Z" fill="#dbe5ed"/>
+  <path d="M50 115h68m-68 7h68" fill="none" stroke="#a8b4cd" stroke-width="2"/>
+  <path d="M38 118a12 12 0 0 0 11 13h74" fill="none" stroke="#7aa2f7" stroke-width="4" stroke-linecap="round"/>
+  <rect x="57" y="49" width="52" height="42" rx="4" fill="#24283b"/>
+  <g fill="#e1f4ef">
+    <path d="M63 56h2v28h-2zm4 0h4v24h-4zm7 0h2v24h-2zm4 0h2v28h-2zm4 0h4v24h-4zm6 0h2v24h-2zm4 0h4v24h-4zm6 0h2v28h-2zm4 0h2v28h-2z"/>
+  </g>
+</svg>
